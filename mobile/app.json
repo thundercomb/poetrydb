@@ -1,0 +1,35 @@
+{
+  "expo": {
+    "name": "Poetry DB",
+    "slug": "poetry-db",
+    "owner": "bingvader",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#110f0d",
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "com.poetrydb.anthology",
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      }
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-font"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "6e8223e7-a61d-4ebc-b076-48e1b6237a33"
+      }
+    }
+  }
+}

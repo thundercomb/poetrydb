@@ -1,0 +1,3260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Poetry DB — A Digital Literary Salon &amp; Poetry Anthology</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400;1,500&family=IM+Fell+English:ital@0;1&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #110f0d;
+      --surface: #181512;
+      --surface-elevated: #201c17;
+      --text: #efe7d6;
+      --text-muted: rgba(239, 231, 214, 0.64);
+      --text-dim: rgba(239, 231, 214, 0.36);
+      --border: rgba(212, 169, 106, 0.16);
+      --border-strong: rgba(212, 169, 106, 0.34);
+      --accent: #d4a96a;
+      --glow: rgba(212, 169, 106, 0.24);
+      --particle-tint: 212, 169, 106;
+
+      --font-display: 'IM Fell English', 'Cormorant Garamond', Georgia, serif;
+      --font-serif: 'Cormorant Garamond', Georgia, serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+      --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.45, 0, 0.55, 1);
+      --theme-transition: background-color 0.9s var(--ease-out-expo), color 0.7s var(--ease-out-expo), border-color 0.7s var(--ease-out-expo);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background-color: var(--bg);
+      color: var(--text);
+      font-size: 16px;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    body {
+      min-height: 100vh;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--font-serif);
+      overflow-x: hidden;
+      transition: var(--theme-transition);
+      line-height: 1.6;
+    }
+
+    body.modal-open {
+      overflow: hidden;
+    }
+
+    ::selection {
+      background: var(--accent);
+      color: #0c0c0e;
+    }
+
+    button, input, select {
+      font-family: inherit;
+      color: inherit;
+      background: none;
+      border: none;
+      outline: none;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    [tabindex]:focus-visible {
+      outline: 1px solid var(--accent);
+      outline-offset: 3px;
+    }
+
+    /* =========================================
+       ATMOSPHERE: CANVAS, VIGNETTE, FILM GRAIN
+       ========================================= */
+    #ambient-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.85;
+    }
+
+    .vignette-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      background: radial-gradient(
+        circle at 50% 45%,
+        transparent 35%,
+        rgba(5, 5, 7, 0.55) 82%,
+        rgba(3, 3, 5, 0.88) 100%
+      );
+      transition: opacity 0.8s ease;
+    }
+
+    .ambient-glow-orb {
+      position: fixed;
+      width: 62vw;
+      height: 62vw;
+      max-width: 780px;
+      max-height: 780px;
+      border-radius: 50%;
+      top: 12%;
+      left: 50%;
+      transform: translate(-50%, -10%);
+      background: radial-gradient(circle, var(--glow) 0%, transparent 68%);
+      filter: blur(70px);
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.65;
+      transition: background 1.1s var(--ease-out-expo), opacity 0.8s ease;
+    }
+
+    .film-grain {
+      position: fixed;
+      inset: -50%;
+      width: 200%;
+      height: 200%;
+      pointer-events: none;
+      z-index: 90;
+      opacity: 0.042;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+      animation: grainShift 8s steps(10) infinite;
+    }
+
+    @keyframes grainShift {
+      0%, 100% { transform: translate(0, 0); }
+      20% { transform: translate(-2%, 1.5%); }
+      40% { transform: translate(1.5%, -2%); }
+      60% { transform: translate(-1.5%, -1%); }
+      80% { transform: translate(2%, 1.5%); }
+    }
+
+    /* =========================================
+       CUSTOM CURSOR (Desktop pointer: fine)
+       ========================================= */
+    .custom-cursor {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 1px solid var(--accent);
+      background: radial-gradient(circle, var(--glow), transparent 70%);
+      pointer-events: none;
+      z-index: 9999;
+      transform: translate(-50%, -50%) scale(1);
+      transition: width 0.28s var(--ease-out-expo),
+                  height 0.28s var(--ease-out-expo),
+                  border-color 0.35s ease,
+                  background 0.35s ease,
+                  opacity 0.25s ease;
+      opacity: 0;
+      mix-blend-mode: screen;
+    }
+
+    .custom-cursor.visible {
+      opacity: 0.9;
+    }
+
+    .custom-cursor.expanded {
+      width: 52px;
+      height: 52px;
+      border-color: var(--text);
+      background: radial-gradient(circle, var(--glow), transparent 65%);
+    }
+
+    .custom-cursor.line-hover {
+      width: 38px;
+      height: 38px;
+      border-style: dashed;
+    }
+
+    @media (hover: none), (pointer: coarse) {
+      .custom-cursor {
+        display: none !important;
+      }
+    }
+
+    /* =========================================
+       TOP CHROME / UTILITY BAR
+       ========================================= */
+    .top-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1rem clamp(1.25rem, 4vw, 3rem);
+      background: linear-gradient(to bottom, rgba(12, 12, 14, 0.88) 0%, rgba(12, 12, 14, 0.4) 65%, transparent 100%);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      pointer-events: none;
+    }
+
+    .top-bar > * {
+      pointer-events: auto;
+    }
+
+    .brand-mark {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--text);
+      transition: color 0.3s ease;
+    }
+
+    .brand-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 12px var(--accent);
+      transition: background-color 0.7s ease, box-shadow 0.7s ease;
+    }
+
+    .top-controls {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+    }
+
+    .pill-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.45rem 0.85rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(20, 20, 24, 0.72);
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      transition: border-color 0.3s ease, color 0.3s ease, background-color 0.3s ease, transform 0.25s var(--ease-out-expo);
+      backdrop-filter: blur(8px);
+    }
+
+    .pill-btn:hover {
+      border-color: var(--accent);
+      color: var(--text);
+      transform: translateY(-1px);
+    }
+
+    .pill-btn[aria-pressed="true"],
+    .pill-btn.active {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .badge-count {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 1.25rem;
+      height: 1.25rem;
+      padding: 0 0.3rem;
+      border-radius: 999px;
+      background: var(--accent);
+      color: #0c0c0e;
+      font-weight: 500;
+      font-size: 0.65rem;
+    }
+
+    .reading-progress-track {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      z-index: 60;
+      background: transparent;
+      opacity: 0;
+      transition: opacity 0.4s ease;
+    }
+
+    .reading-progress-track.visible {
+      opacity: 1;
+    }
+
+    .reading-progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, transparent, var(--accent) 40%, var(--text) 100%);
+      box-shadow: 0 0 12px var(--accent), 0 0 4px var(--accent);
+      transition: width 0.08s linear, background 0.7s ease;
+    }
+
+    /* =========================================
+       STAGE TRANSITION WRAPPER
+       ========================================= */
+    main {
+      position: relative;
+      z-index: 5;
+      min-height: 100vh;
+    }
+
+    .view-section {
+      transition: opacity 0.55s var(--ease-out-expo), transform 0.65s var(--ease-out-expo);
+    }
+
+    .view-section.hidden {
+      display: none;
+    }
+
+    .view-section.fading-out {
+      opacity: 0;
+      transform: translateY(-14px) scale(0.99);
+      pointer-events: none;
+    }
+
+    .view-section.entering {
+      animation: viewEnter 0.75s var(--ease-out-expo) forwards;
+    }
+
+    @keyframes viewEnter {
+      from {
+        opacity: 0;
+        transform: translateY(18px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* =========================================
+       HUB VIEW (OPENING SALON)
+       ========================================= */
+    .hub-container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: clamp(5.5rem, 11vw, 8.5rem) clamp(1.25rem, 4vw, 3rem) 6rem;
+    }
+
+    .hub-hero {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 2rem;
+      align-items: end;
+      padding-bottom: 2.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .hub-kicker {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 0.85rem;
+    }
+
+    .hub-title {
+      font-family: var(--font-display);
+      font-size: clamp(2.7rem, 6vw, 4.9rem);
+      font-weight: 400;
+      line-height: 1.02;
+      letter-spacing: -0.01em;
+    }
+
+    .hub-title em {
+      font-style: italic;
+      color: var(--accent);
+      font-weight: 300;
+    }
+
+    .hub-subtitle {
+      margin-top: 1rem;
+      max-width: 54ch;
+      font-size: clamp(1.05rem, 1.6vw, 1.25rem);
+      color: var(--text-muted);
+      font-weight: 300;
+      line-height: 1.5;
+    }
+
+    .hub-hero-actions {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 0.85rem;
+    }
+
+    .serendipity-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+      padding: 0.75rem 1.3rem;
+      border-radius: 999px;
+      border: 1px solid var(--accent);
+      background: linear-gradient(135deg, rgba(255,255,255,0.04), rgba(255,255,255,0.01));
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text);
+      box-shadow: 0 0 24px -6px var(--glow);
+      transition: transform 0.3s var(--ease-out-expo), box-shadow 0.3s ease, background-color 0.3s ease;
+    }
+
+    .serendipity-btn:hover {
+      transform: translateY(-2px);
+      background: var(--accent);
+      color: #0c0c0e;
+      box-shadow: 0 8px 30px -4px var(--glow);
+    }
+
+    .hub-stats {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--text-dim);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    /* Filter & Search Bar */
+    .hub-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 1.5rem 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .filter-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .search-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      min-width: min(260px, 100%);
+      flex: 1 1 220px;
+      max-width: 340px;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 0.55rem 0.9rem 0.55rem 2.1rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.025);
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--text);
+      transition: border-color 0.3s ease, background-color 0.3s ease;
+    }
+
+    .search-input::placeholder {
+      color: var(--text-dim);
+    }
+
+    .search-input:focus {
+      border-color: var(--accent);
+      background: rgba(255, 255, 255, 0.045);
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 0.8rem;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: var(--text-dim);
+      pointer-events: none;
+    }
+
+    .filter-select {
+      padding: 0.48rem 0.85rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(20, 20, 24, 0.85);
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .filter-select:hover {
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+
+    .mood-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+
+    .mood-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.4rem 0.75rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      transition: all 0.25s ease;
+    }
+
+    .mood-pill:hover {
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+
+    .mood-pill.active {
+      border-color: var(--pill-color, var(--accent));
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .mood-swatch {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--pill-color, var(--accent));
+    }
+
+    .view-toggle {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 2px;
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .view-toggle-btn {
+      padding: 0.35rem 0.75rem;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      transition: all 0.25s ease;
+    }
+
+    .view-toggle-btn.active {
+      background: var(--text);
+      color: #0c0c0e;
+    }
+
+    /* Editorial List / Index Mode */
+    .poem-list {
+      display: flex;
+      flex-direction: column;
+      margin-top: 1rem;
+    }
+
+    .poem-row {
+      position: relative;
+      display: grid;
+      grid-template-columns: 3.2rem 1.8fr 1.1fr auto;
+      align-items: center;
+      gap: 1.25rem;
+      padding: 1.65rem 1rem;
+      border-bottom: 1px solid var(--border);
+      transition: background-color 0.4s ease, border-color 0.4s ease, transform 0.4s var(--ease-out-expo);
+      text-align: left;
+    }
+
+    .poem-row::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, var(--row-glow, transparent) 0%, transparent 75%);
+      opacity: 0;
+      transition: opacity 0.45s ease;
+      pointer-events: none;
+    }
+
+    .poem-row:hover::before,
+    .poem-row:focus-within::before {
+      opacity: 0.14;
+    }
+
+    .poem-row:hover {
+      border-bottom-color: var(--row-accent, var(--accent));
+      transform: translateX(6px);
+    }
+
+    .row-index {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--text-dim);
+      letter-spacing: 0.1em;
+    }
+
+    .row-main {
+      position: relative;
+      z-index: 1;
+    }
+
+    .row-title {
+      font-size: clamp(1.5rem, 2.6vw, 2.15rem);
+      font-weight: 400;
+      line-height: 1.15;
+      transition: color 0.35s ease;
+    }
+
+    .poem-row:hover .row-title {
+      color: var(--row-accent, var(--accent));
+    }
+
+    .row-snippet {
+      margin-top: 0.35rem;
+      font-size: 1rem;
+      font-style: italic;
+      color: var(--text-muted);
+      opacity: 0.72;
+      max-height: 1.6em;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      transition: opacity 0.35s ease, color 0.35s ease;
+    }
+
+    .poem-row:hover .row-snippet {
+      opacity: 1;
+      color: var(--text);
+    }
+
+    .row-author-wrap {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+    }
+
+    .author-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      text-decoration: underline;
+      text-decoration-color: transparent;
+      text-underline-offset: 4px;
+      transition: color 0.25s ease, text-decoration-color 0.25s ease;
+      width: fit-content;
+    }
+
+    .author-link:hover {
+      color: var(--accent);
+      text-decoration-color: var(--accent);
+    }
+
+    .row-meta {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .mood-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.22rem 0.6rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    /* Spatial / Card Gallery Mode */
+    .poem-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      gap: 1.5rem;
+      margin-top: 2rem;
+      perspective: 1200px;
+    }
+
+    .poem-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 310px;
+      padding: 1.85rem;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      outline: 1px solid rgba(212, 169, 106, 0.08);
+      outline-offset: -6px;
+      background: linear-gradient(155deg, rgba(239, 231, 214, 0.035) 0%, rgba(17, 15, 13, 0.88) 100%);
+      overflow: hidden;
+      transition: transform 0.25s var(--ease-out-expo), border-color 0.4s ease, box-shadow 0.4s ease;
+      transform-style: preserve-3d;
+      text-align: left;
+    }
+
+    .poem-card::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 80% 15%, var(--card-glow, var(--glow)), transparent 65%);
+      opacity: 0.25;
+      transition: opacity 0.45s ease;
+      pointer-events: none;
+    }
+
+    .poem-card:hover {
+      border-color: var(--card-accent, var(--accent));
+      box-shadow: 0 22px 48px -18px rgba(0, 0, 0, 0.75), 0 0 36px -14px var(--card-glow, var(--glow));
+    }
+
+    .poem-card:hover::after {
+      opacity: 0.6;
+    }
+
+    .card-top {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--text-dim);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    .card-body {
+      position: relative;
+      z-index: 2;
+      margin: 1.5rem 0;
+    }
+
+    .card-title {
+      font-size: clamp(1.65rem, 2.5vw, 2.05rem);
+      font-weight: 400;
+      line-height: 1.12;
+      margin-bottom: 0.75rem;
+    }
+
+    .card-excerpt {
+      font-style: italic;
+      font-size: 1.05rem;
+      color: var(--text-muted);
+      line-height: 1.55;
+    }
+
+    .card-footer {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .empty-state {
+      padding: 4rem 1rem;
+      text-align: center;
+      color: var(--text-muted);
+      font-style: italic;
+      font-size: 1.25rem;
+    }
+
+    /* =========================================
+       READER VIEW (READING STAGE)
+       ========================================= */
+    .reader-container {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: clamp(6rem, 12vh, 9rem) clamp(1.25rem, 5vw, 2.5rem) 8rem;
+    }
+
+    .reader-back-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: clamp(2.5rem, 6vh, 4rem);
+    }
+
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      transition: color 0.25s ease, transform 0.25s ease;
+    }
+
+    .back-btn:hover {
+      color: var(--accent);
+      transform: translateX(-3px);
+    }
+
+    .reader-header {
+      margin-bottom: clamp(3.5rem, 8vh, 5.5rem);
+      padding-bottom: 2.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .reader-meta-line {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.85rem;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 1.1rem;
+    }
+
+    .reader-title {
+      font-family: var(--font-display);
+      font-size: clamp(2.5rem, 5.5vw, 4.2rem);
+      font-weight: 400;
+      line-height: 1.08;
+      letter-spacing: -0.01em;
+      margin-bottom: 1.15rem;
+    }
+
+    .reader-author-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 1rem;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .reader-epigraph {
+      margin-top: 2rem;
+      padding-left: 1.25rem;
+      border-left: 1px solid var(--accent);
+      font-style: italic;
+      font-size: clamp(1.05rem, 1.5vw, 1.2rem);
+      color: var(--text-muted);
+      max-width: 52ch;
+    }
+
+    .reader-tip {
+      margin-top: 1.5rem;
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      letter-spacing: 0.08em;
+      color: var(--text-dim);
+      text-transform: uppercase;
+    }
+
+    /* Stanzas & Lines */
+    .stanzas-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: clamp(3rem, 7vh, 5rem);
+    }
+
+    .stanza-block {
+      position: relative;
+      display: grid;
+      grid-template-columns: 3rem 1fr;
+      gap: 1.25rem;
+      align-items: start;
+      transition: transform 0.2s linear;
+    }
+
+    .stanza-num {
+      font-family: var(--font-display);
+      font-style: italic;
+      font-size: 0.92rem;
+      letter-spacing: 0.1em;
+      color: var(--text-dim);
+      padding-top: 0.45rem;
+      user-select: none;
+      transition: color 0.4s ease, transform 0.25s ease;
+    }
+
+    .stanza-block[data-stanza="0"] .poem-line-wrap:first-child .poem-line::first-letter {
+      font-family: var(--font-display);
+      font-size: 2.35em;
+      float: left;
+      line-height: 0.84;
+      padding-right: 0.16em;
+      padding-top: 0.06em;
+      color: var(--accent);
+    }
+
+    .fleuron-divider {
+      text-align: center;
+      color: var(--accent);
+      opacity: 0.45;
+      font-size: 1rem;
+      letter-spacing: 0.5em;
+      margin: 0.25rem 0;
+      user-select: none;
+    }
+
+    .stanza-block.is-focal .stanza-num {
+      color: var(--accent);
+    }
+
+    .stanza-lines {
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+
+    .stanza-divider {
+      height: 1px;
+      width: 48px;
+      background: linear-gradient(90deg, var(--accent), transparent);
+      opacity: 0.35;
+      margin: 0.5rem 0 0 4.25rem;
+    }
+
+    .poem-line-wrap {
+      position: relative;
+      transition: transform 0.35s var(--ease-out-expo), margin 0.35s var(--ease-out-expo);
+    }
+
+    .poem-line {
+      display: inline-block;
+      font-size: clamp(1.28rem, 2.2vw, 1.65rem);
+      font-weight: 400;
+      line-height: 1.55;
+      letter-spacing: 0.005em;
+      color: var(--text);
+      cursor: pointer;
+      border-bottom: 1px solid transparent;
+      transition: color 0.3s ease, border-color 0.3s ease, text-shadow 0.3s ease;
+      will-change: opacity, transform, filter;
+    }
+
+    .poem-line:hover {
+      color: #ffffff;
+      text-shadow: 0 0 22px var(--glow);
+    }
+
+    .poem-line.highlighted {
+      border-bottom-color: var(--accent);
+      background: linear-gradient(to top, var(--glow) 0%, transparent 45%);
+      padding: 0 0.15rem;
+    }
+
+    /* Neighbor parting on hover */
+    .poem-line-wrap.part-up {
+      transform: translateY(-3px);
+    }
+
+    .poem-line-wrap.part-down {
+      transform: translateY(3px);
+    }
+
+    /* Whisper Note / Annotation */
+    .whisper-toggle {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 1.35rem;
+      height: 1.35rem;
+      margin-left: 0.55rem;
+      border-radius: 50%;
+      border: 1px solid var(--border-strong);
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      color: var(--accent);
+      vertical-align: middle;
+      opacity: 0.72;
+      transition: all 0.25s ease;
+    }
+
+    .whisper-toggle:hover,
+    .whisper-toggle[aria-expanded="true"] {
+      opacity: 1;
+      border-color: var(--accent);
+      background: var(--accent);
+      color: #0c0c0e;
+    }
+
+    .whisper-note {
+      margin: 0.45rem 0 0.75rem 0;
+      padding: 0.65rem 1rem;
+      border-left: 2px solid var(--accent);
+      background: rgba(255, 255, 255, 0.03);
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      line-height: 1.55;
+      color: var(--text-muted);
+      max-width: 56ch;
+      display: none;
+      animation: fadeSlideIn 0.35s var(--ease-out-expo);
+    }
+
+    .whisper-note.open {
+      display: block;
+    }
+
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(-4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Floating Stanza Counter */
+    .floating-counter {
+      position: fixed;
+      right: clamp(1rem, 3vw, 2.5rem);
+      bottom: clamp(1.25rem, 4vw, 2.5rem);
+      z-index: 35;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.55rem 0.95rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(14, 14, 18, 0.82);
+      backdrop-filter: blur(10px);
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      letter-spacing: 0.12em;
+      color: var(--text-muted);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(10px);
+      transition: opacity 0.4s ease, transform 0.4s var(--ease-out-expo);
+    }
+
+    .floating-counter.visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0);
+    }
+
+    .floating-counter strong {
+      color: var(--accent);
+      font-weight: 500;
+    }
+
+    .kbd-hint {
+      font-size: 0.62rem;
+      color: var(--text-dim);
+      border-left: 1px solid var(--border);
+      padding-left: 0.65rem;
+    }
+
+    /* End-of-Poem Handoff */
+    .poem-handoff {
+      margin-top: clamp(4.5rem, 10vh, 7rem);
+      padding-top: 3rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .handoff-colophon {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1.5rem;
+      margin-bottom: 3rem;
+    }
+
+    .handoff-credit {
+      font-size: 1.15rem;
+      font-style: italic;
+      color: var(--text-muted);
+    }
+
+    .handoff-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+
+    .handoff-heading {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 1.25rem;
+    }
+
+    .next-mood-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1rem;
+    }
+
+    .next-card {
+      padding: 1.25rem;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.02);
+      text-align: left;
+      transition: border-color 0.3s ease, transform 0.3s var(--ease-out-expo), background-color 0.3s ease;
+    }
+
+    .next-card:hover {
+      border-color: var(--next-accent, var(--accent));
+      background: rgba(255, 255, 255, 0.045);
+      transform: translateY(-3px);
+    }
+
+    .next-card-mood {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--next-accent, var(--accent));
+      margin-bottom: 0.45rem;
+    }
+
+    .next-card-title {
+      font-size: 1.35rem;
+      font-weight: 400;
+      line-height: 1.2;
+      margin-bottom: 0.35rem;
+    }
+
+    .next-card-author {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--text-muted);
+    }
+
+    /* =========================================
+       DRAWERS & MODALS (Anthology Rail, Author Bio, Highlights Vault)
+       ========================================= */
+    .scrim {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 5, 7, 0.72);
+      backdrop-filter: blur(5px);
+      z-index: 70;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s ease;
+    }
+
+    .scrim.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: min(440px, 92vw);
+      background: #111115;
+      border-left: 1px solid var(--border);
+      z-index: 80;
+      display: flex;
+      flex-direction: column;
+      transform: translateX(100%);
+      transition: transform 0.45s var(--ease-out-expo);
+      box-shadow: -20px 0 60px rgba(0, 0, 0, 0.7);
+    }
+
+    .drawer.left {
+      right: auto;
+      left: 0;
+      border-left: none;
+      border-right: 1px solid var(--border);
+      transform: translateX(-100%);
+    }
+
+    .drawer.open {
+      transform: translateX(0);
+    }
+
+    .drawer-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1.4rem 1.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .drawer-title {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+
+    .close-btn {
+      width: 2rem;
+      height: 2rem;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      transition: border-color 0.25s ease, color 0.25s ease;
+    }
+
+    .close-btn:hover {
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    .drawer-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 1.5rem;
+    }
+
+    /* Quick Rail List */
+    .rail-item {
+      width: 100%;
+      text-align: left;
+      padding: 1rem;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      margin-bottom: 0.5rem;
+      transition: all 0.25s ease;
+    }
+
+    .rail-item:hover {
+      background: rgba(255, 255, 255, 0.035);
+      border-color: var(--border);
+    }
+
+    .rail-item.active {
+      background: rgba(255, 255, 255, 0.05);
+      border-color: var(--accent);
+    }
+
+    .rail-item-title {
+      font-size: 1.25rem;
+      margin-bottom: 0.2rem;
+    }
+
+    .rail-item-meta {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--text-muted);
+    }
+
+    /* Author Modal */
+    .modal-dialog {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -46%) scale(0.96);
+      width: min(540px, 92vw);
+      max-height: 85vh;
+      overflow-y: auto;
+      background: #121216;
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+      padding: 2rem;
+      z-index: 85;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s ease, transform 0.4s var(--ease-out-expo);
+      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.85);
+    }
+
+    .modal-dialog.open {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    .author-modal-name {
+      font-size: 2.1rem;
+      font-weight: 400;
+      margin-bottom: 0.75rem;
+    }
+
+    .author-modal-bio {
+      font-size: 1.1rem;
+      color: var(--text-muted);
+      line-height: 1.6;
+      margin-bottom: 1.75rem;
+    }
+
+    .author-poems-label {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 0.75rem;
+    }
+
+    /* Highlights Vault */
+    .vault-group {
+      margin-bottom: 1.75rem;
+      padding-bottom: 1.25rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .vault-group-header {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+      margin-bottom: 0.75rem;
+      text-transform: uppercase;
+    }
+
+    .vault-quote-card {
+      padding: 0.9rem 1rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.02);
+      margin-bottom: 0.65rem;
+    }
+
+    .vault-quote-text {
+      font-size: 1.15rem;
+      font-style: italic;
+      margin-bottom: 0.65rem;
+      line-height: 1.45;
+    }
+
+    .vault-quote-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+    }
+
+    .mini-btn {
+      padding: 0.3rem 0.6rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 0.63rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      transition: all 0.2s ease;
+    }
+
+    .mini-btn:hover {
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    /* Toast Notification */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 1.5rem;
+      transform: translate(-50%, 16px);
+      padding: 0.6rem 1.1rem;
+      border-radius: 999px;
+      border: 1px solid var(--accent);
+      background: rgba(16, 16, 20, 0.94);
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      letter-spacing: 0.06em;
+      color: var(--text);
+      z-index: 95;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease, transform 0.3s var(--ease-out-expo);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    /* =========================================
+       RESPONSIVE
+       ========================================= */
+    @media (max-width: 760px) {
+      .hub-hero {
+        grid-template-columns: 1fr;
+      }
+      .hub-hero-actions {
+        align-items: flex-start;
+      }
+      .poem-row {
+        grid-template-columns: 2.2rem 1fr;
+        gap: 0.65rem 1rem;
+      }
+      .row-author-wrap,
+      .row-meta {
+        grid-column: 2;
+      }
+      .stanza-block {
+        grid-template-columns: 1fr;
+        gap: 0.35rem;
+      }
+      .stanza-divider {
+        margin-left: 0;
+      }
+      .kbd-hint {
+        display: none;
+      }
+      .pill-label-hide-sm {
+        display: none;
+      }
+    }
+
+    /* =========================================
+       REDUCED MOTION FALLBACKS
+       ========================================= */
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+      .film-grain {
+        animation: none;
+      }
+      .custom-cursor {
+        display: none !important;
+      }
+      .poem-line {
+        opacity: 1 !important;
+        transform: none !important;
+        filter: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Atmospheric Layers -->
+  <canvas id="ambient-canvas" aria-hidden="true"></canvas>
+  <div class="ambient-glow-orb" aria-hidden="true"></div>
+  <div class="vignette-overlay" aria-hidden="true"></div>
+  <div class="film-grain" aria-hidden="true"></div>
+  <div class="custom-cursor" id="custom-cursor" aria-hidden="true"></div>
+
+  <!-- Reading Progress -->
+  <div class="reading-progress-track" id="progress-track" aria-hidden="true">
+    <div class="reading-progress-bar" id="progress-bar"></div>
+  </div>
+
+  <!-- Top Utility Bar -->
+  <header class="top-bar">
+    <button class="brand-mark interactive-target" id="brand-home-btn" aria-label="Return to Anthology Index">
+      <span class="brand-dot" aria-hidden="true"></span>
+      <span>POETRY DB</span>
+    </button>
+
+    <div class="top-controls">
+      <button class="pill-btn interactive-target" id="rail-toggle-btn" aria-label="Open Anthology Quick Drawer" aria-expanded="false">
+        <span>Index Rail</span>
+      </button>
+      <button class="pill-btn interactive-target" id="vault-toggle-btn" aria-label="Open Highlights Vault" aria-expanded="false">
+        <span>Vault</span>
+        <span class="badge-count" id="vault-count">0</span>
+      </button>
+      <button class="pill-btn interactive-target" id="audio-toggle-btn" aria-label="Toggle ambient generative soundscape" aria-pressed="false">
+        <span id="audio-icon">♪</span>
+        <span class="pill-label-hide-sm" id="audio-label">Sound: Off</span>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <!-- =====================================
+         VIEW 1: ANTHOLOGY HUB (SALON)
+         ===================================== -->
+    <section id="hub-view" class="view-section" aria-label="Anthology Discovery Hub">
+      <div class="hub-container">
+        <div class="hub-hero">
+          <div>
+            <p class="hub-kicker">❦ &nbsp; Folio IV — Nocturnal &amp; Epistolary Verse</p>
+            <h1 class="hub-title">A Cabinet of <em>Quiet</em><br />Illuminations</h1>
+            <p class="hub-subtitle">
+              Candlelit broadsides and timeless verse across shifting atmospheric palettes. Read slowly, pin resonant lines to your commonplace vault, or let the chamber score the dark.
+            </p>
+          </div>
+          <div class="hub-hero-actions">
+            <button class="serendipity-btn interactive-target" id="random-poem-btn" aria-label="Open a random poem">
+              <span>✦</span>
+              <span>Serendipity</span>
+            </button>
+            <div style="display:flex; align-items:center; gap:0.65rem; flex-wrap:wrap; justify-content:flex-end;">
+              <span class="hub-stats" id="db-status-badge" title="PoetryDB Backend Connection">● Connecting…</span>
+              <span class="hub-stats">·</span>
+              <span class="hub-stats" id="hub-stats">05 Poems · 04 Voices</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hub-toolbar" role="region" aria-label="Filter and search anthology">
+          <div class="filter-group">
+            <div class="search-wrap">
+              <span class="search-icon" aria-hidden="true">⌕</span>
+              <input
+                type="search"
+                id="search-input"
+                class="search-input"
+                placeholder="Search title, author, or verse..."
+                aria-label="Search poems by title, author, or line text"
+              />
+            </div>
+
+            <select id="author-filter" class="filter-select" aria-label="Filter by author">
+              <option value="all">All Authors</option>
+            </select>
+          </div>
+
+          <div class="mood-pills" id="mood-pills" role="group" aria-label="Filter by mood"></div>
+
+          <div class="view-toggle" role="group" aria-label="Switch hub view mode">
+            <button class="view-toggle-btn active interactive-target" data-mode="list" aria-pressed="true">Index</button>
+            <button class="view-toggle-btn interactive-target" data-mode="grid" aria-pressed="false">Gallery</button>
+          </div>
+        </div>
+
+        <div id="hub-results" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- =====================================
+         VIEW 2: POEM READER (STAGE)
+         ===================================== -->
+    <section id="reader-view" class="view-section hidden" aria-label="Poem Reading Stage">
+      <div class="reader-container">
+        <div class="reader-back-row">
+          <button class="back-btn interactive-target" id="back-to-index-btn" aria-label="Back to Anthology Index">
+            <span>←</span>
+            <span>Back to Index</span>
+          </button>
+          <span class="row-meta" id="reader-shortcut-hint">Esc · Index &nbsp;|&nbsp; J / K · Stanza</span>
+        </div>
+
+        <article id="poem-article">
+          <header class="reader-header">
+            <div class="reader-meta-line">
+              <span id="reader-mood-label">Midnight Slate</span>
+              <span>·</span>
+              <span id="reader-year">2024</span>
+              <span>·</span>
+              <span id="reader-readtime">3 min read</span>
+            </div>
+            <h1 class="reader-title" id="reader-title"></h1>
+            <div class="reader-author-row">
+              <span>By</span>
+              <button class="author-link interactive-target" id="reader-author-btn" aria-label="View author biography"></button>
+            </div>
+            <blockquote class="reader-epigraph" id="reader-epigraph"></blockquote>
+            <p class="reader-tip">Click any line to pin it to your Highlights Vault · Tap ✦ for whisper notes</p>
+          </header>
+
+          <div class="stanzas-wrap" id="stanzas-wrap"></div>
+
+          <footer class="poem-handoff" id="poem-handoff">
+            <div class="handoff-colophon">
+              <p class="handoff-credit" id="handoff-credit"></p>
+              <div class="handoff-actions">
+                <button class="pill-btn interactive-target" id="read-again-btn">↻ Read Again</button>
+                <button class="pill-btn interactive-target" id="handoff-index-btn">← Back to Index</button>
+              </div>
+            </div>
+            <h2 class="handoff-heading">Next in the Mood</h2>
+            <div class="next-mood-grid" id="next-mood-grid"></div>
+          </footer>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <!-- Floating Stanza Counter -->
+  <div class="floating-counter" id="floating-counter" aria-live="polite">
+    <span>STANZA <strong id="counter-current">01</strong> / <span id="counter-total">05</span></span>
+    <span class="kbd-hint">J / K</span>
+  </div>
+
+  <!-- Scrim -->
+  <div class="scrim" id="scrim" aria-hidden="true"></div>
+
+  <!-- Anthology Quick Rail Drawer (Left) -->
+  <aside class="drawer left" id="rail-drawer" role="dialog" aria-modal="true" aria-label="Anthology Quick Navigation">
+    <div class="drawer-header">
+      <span class="drawer-title">Anthology Index</span>
+      <button class="close-btn interactive-target" data-close-overlay aria-label="Close Anthology Drawer">✕</button>
+    </div>
+    <div class="drawer-body" id="rail-list"></div>
+  </aside>
+
+  <!-- Highlights Vault Drawer (Right) -->
+  <aside class="drawer" id="vault-drawer" role="dialog" aria-modal="true" aria-label="Highlights Vault">
+    <div class="drawer-header">
+      <span class="drawer-title">Highlights Vault</span>
+      <button class="close-btn interactive-target" data-close-overlay aria-label="Close Highlights Vault">✕</button>
+    </div>
+    <div class="drawer-body" id="vault-list"></div>
+  </aside>
+
+  <!-- Author Profile Modal -->
+  <div class="modal-dialog" id="author-modal" role="dialog" aria-modal="true" aria-labelledby="author-modal-name">
+    <div style="display:flex; justify-content:space-between; align-items:start; gap:1rem;">
+      <div>
+        <p class="hub-kicker" style="margin-bottom:0.35rem;">Contributor Profile</p>
+        <h2 class="author-modal-name" id="author-modal-name"></h2>
+      </div>
+      <button class="close-btn interactive-target" data-close-overlay aria-label="Close Author Profile">✕</button>
+    </div>
+    <p class="author-modal-bio" id="author-modal-bio"></p>
+    <p class="author-poems-label">Works in this Anthology</p>
+    <div id="author-modal-poems"></div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    /* =========================================================================
+       1. ANTHOLOGY DATA MODEL — Easily swap or add your own poems here
+       ========================================================================= */
+    let ANTHOLOGY = [
+      {
+        id: "cartography-of-rain",
+        title: "Cartography of Rain on Obsidian",
+        author: "Elena Vance",
+        authorBio: "Elena Vance writes nocturnal elegies and architectural verse between Reykjavik and Lisbon. Her work studies how water, glass, and artificial light remember human footsteps.",
+        year: "2024",
+        readTime: "3 min read",
+        mood: "Midnight Slate",
+        moodPalette: {
+          bg: "#0b0d12",
+          surface: "#12161f",
+          accent: "#7aa2d4",
+          glow: "rgba(122, 162, 212, 0.28)",
+          particleTint: "122, 162, 212"
+        },
+        audioProfile: { root: 110, chord: [1, 1.2, 1.5], noise: 0.045, cutoff: 420 },
+        epigraph: "“Every map is an argument against forgetting.” — Notebook fragment",
+        stanzas: [
+          [
+            "At two in the morning the harbor forgets its own name,",
+            "and the buoys begin their slow, metallic rosary.",
+            "Rain draws silver meridians across the hood of a parked sedan,",
+            "brief empires that dissolve before the streetlight blinks."
+          ],
+          [
+            "We stood beneath the awning of a shuttered pharmacy,",
+            "counting the seconds between thunder and the neon hiss.",
+            "You said the city looks truest when nobody is trying to sell it,",
+            "when even the bridges are only speaking to the tide."
+          ],
+          [
+            "Inside the glass, mannequins wore last autumn’s wool",
+            "with the patient posture of saints who survived a fire.",
+            "Somewhere above us, a radiator knocked three times—",
+            "an old code for: the water is rising, keep your shoes on."
+          ],
+          [
+            "When you finally turned your collar up against the squall,",
+            "I realized we had walked three miles without a single landmark.",
+            "Only wet slate, only the small compass of your breathing,",
+            "pointing north toward whatever room would let us dry."
+          ]
+        ],
+        annotations: {
+          "0-1": "Alternate reading from the 2023 broadside: 'and the bell-buoys keep their salt-rusted vigil.'",
+          "2-2": "Whisper note: Refers to the cast-iron steam pipes in older maritime boarding houses.",
+          "3-2": "Pin this cadence: the repetition of 'only' slows the breath before the final turn."
+        }
+      },
+      {
+        id: "sodium-vapor-trams",
+        title: "Sodium Vapor & Late Trams",
+        author: "Julian Mercer",
+        authorBio: "Julian Mercer is a former transit archivist and poet based in Prague. His collections trace late-shift workers, brass instruments, and the amber half-life of European winters.",
+        year: "2023",
+        readTime: "3 min read",
+        mood: "Rainy Amber",
+        moodPalette: {
+          bg: "#100c08",
+          surface: "#1a140d",
+          accent: "#e2a856",
+          glow: "rgba(226, 168, 86, 0.28)",
+          particleTint: "226, 168, 86"
+        },
+        audioProfile: { root: 98, chord: [1, 1.25, 1.5], noise: 0.055, cutoff: 520 },
+        epigraph: "For the 01:15 line from Smíchov to the river.",
+        stanzas: [
+          [
+            "The last tram arrives like a lit aquarium",
+            "skimming over cobblestones slick with chestnut oil.",
+            "Inside, four strangers lean against scratched brass poles,",
+            "each guarding a small, private climate of wet wool and cloves."
+          ],
+          [
+            "Overhead, the pantograph sparks blue—",
+            "a sudden constellation trapped in copper wire.",
+            "The baker’s apprentice sleeps with flour still in his eyebrows,",
+            "his hands folded around an empty thermos."
+          ],
+          [
+            "Through the fogged pane, sodium lamps turn the river",
+            "into hammered gold leaf beaten thin by oars.",
+            "Nothing here is urgent anymore; even the clocktower",
+            "drops its minutes one by one like coins into deep water."
+          ],
+          [
+            "At the terminus, the driver steps down to smoke,",
+            "and the whole street smells of ozone and damp paper.",
+            "We scatter into alleys that remember our boots,",
+            "carrying a little borrowed warmth up four flights of stairs."
+          ]
+        ],
+        annotations: {
+          "0-0": "The 'lit aquarium' motif recurs throughout Mercer's 2023 sequence *Night Timetable*.",
+          "2-1": "Whisper note: Written on the back of a paper tram ticket during a November sleet storm."
+        }
+      },
+      {
+        id: "observatory-at-dusk",
+        title: "The Observatory at Dusk",
+        author: "Soren Lindqvist",
+        authorBio: "Soren Lindqvist studied astrophysics before turning to lyric poetry. He lives in Uppsala, writing about abandoned domes, lensmakers, and the violet hour between sunset and starlight.",
+        year: "2025",
+        readTime: "4 min read",
+        mood: "Twilight Violet",
+        moodPalette: {
+          bg: "#0e0b14",
+          surface: "#171222",
+          accent: "#b38ce8",
+          glow: "rgba(179, 140, 232, 0.27)",
+          particleTint: "179, 140, 232"
+        },
+        audioProfile: { root: 123.47, chord: [1, 1.189, 1.498], noise: 0.025, cutoff: 640 },
+        epigraph: "“Light takes its time; we are always looking at an older room.”",
+        stanzas: [
+          [
+            "The copper dome groans as it opens a slit to the east,",
+            "a mechanical eyelid waking to the first bruised stars.",
+            "Dust motes rise in the last slant of heather light,",
+            "as if the air itself were practicing how to orbit."
+          ],
+          [
+            "Below the catwalk, brass gears hold their grease like honey.",
+            "My grandfather polished this primary mirror for forty winters,",
+            "teaching glass how to stay still while a planet turns",
+            "underneath the weight of its own impatience."
+          ],
+          [
+            "You ask which star is dead already and which is only shy.",
+            "I point to the violet seam where the horizon cools—",
+            "the place where distance stops being a number",
+            "and becomes a kind of tenderness."
+          ],
+          [
+            "By the time the shutters lock against the frost,",
+            "our coats smell of cedar and old star charts.",
+            "We walk downhill with pockets full of dark,",
+            "letting the town’s small windows invent us again."
+          ]
+        ],
+        annotations: {
+          "1-1": "Alternate reading: 'My grandfather ground this crown-glass for forty winters.'",
+          "2-3": "Whisper note: Central thesis of the poem—celestial distance reframed as intimacy."
+        }
+      },
+      {
+        id: "kiln-and-first-light",
+        title: "Kiln & First Light",
+        author: "Amara Okafor",
+        authorBio: "Amara Okafor is a ceramicist and poet whose work bridges West African clay traditions and contemporary formalist verse. She teaches workshops in Lagos and London.",
+        year: "2024",
+        readTime: "3 min read",
+        mood: "Dawn Ember",
+        moodPalette: {
+          bg: "#120b0a",
+          surface: "#1d1210",
+          accent: "#e57f5c",
+          glow: "rgba(229, 127, 92, 0.28)",
+          particleTint: "229, 127, 92"
+        },
+        audioProfile: { root: 130.81, chord: [1, 1.25, 1.5], noise: 0.02, cutoff: 760 },
+        stanzas: [
+          [
+            "Before the roosters negotiate with the courtyard wall,",
+            "the kiln is already cooling from white to pomegranate.",
+            "I unlatch the brick door with gloved palms",
+            "and let the trapped heat climb into the mango leaves."
+          ],
+          [
+            "Every bowl inside has survived a small volcano—",
+            "ash glaze pooling like ambergris in the well,",
+            "a hairline crack along one lip where the clay",
+            "remembered the river faster than the fire."
+          ],
+          [
+            "Dawn arrives not as a trumpet, but as a thumbprint",
+            "smudging charcoal off the horizon’s rim.",
+            "Tea boils on the brazier; the sparrows argue",
+            "over crumbs on the wedging table."
+          ],
+          [
+            "What we make in the dark does not ask for applause.",
+            "It only asks to hold water without weeping,",
+            "to sit warm in a stranger’s hands at breakfast,",
+            "long after the smoke has left the yard."
+          ]
+        ],
+        annotations: {
+          "0-1": "Ceramics note: 'pomegranate' refers to the ~700°C dull-red glow during kiln cooling.",
+          "1-3": "Whisper note: Clay with high silica or river silt shrinks unevenly when fired rapidly."
+        }
+      },
+      {
+        id: "paperweights-in-winter",
+        title: "Paperweights in Winter",
+        author: "Elena Vance",
+        authorBio: "Elena Vance writes nocturnal elegies and architectural verse between Reykjavik and Lisbon. Her work studies how water, glass, and artificial light remember human footsteps.",
+        year: "2022",
+        readTime: "2 min read",
+        mood: "Quiet Monochrome",
+        moodPalette: {
+          bg: "#0c0c0e",
+          surface: "#151518",
+          accent: "#d6d3cb",
+          glow: "rgba(214, 211, 203, 0.22)",
+          particleTint: "214, 211, 203"
+        },
+        audioProfile: { root: 146.83, chord: [1, 1.5, 2], noise: 0.018, cutoff: 380 },
+        epigraph: "“Silence is not empty; it is full of answers.”",
+        stanzas: [
+          [
+            "Snow simplifies the garden into an ink drawing—",
+            "three birch trunks, a bench, the geometry of wire.",
+            "On the desk, a glass sphere holds a suspended bubble",
+            "that has not moved since nineteen-seventy-nine."
+          ],
+          [
+            "I stack the unanswered letters under its cool weight",
+            "so the draft from the sash window cannot scatter them.",
+            "All afternoon, the kettle rehearses a single note",
+            "and decides, each time, not to sing."
+          ],
+          [
+            "How little it takes to keep a room from drifting:",
+            "one lamp, one chair facing the white yard,",
+            "and the quiet discipline of letting things",
+            "stay exactly where they fell."
+          ]
+        ],
+        annotations: {
+          "0-2": "Whisper note: A companion piece to 'Cartography of Rain on Obsidian', written in the same Reykjavik studio."
+        }
+      }
+    ];
+
+    const LOCAL_ANTHOLOGY_FALLBACK = ANTHOLOGY.slice();
+
+    const CURATED_MOODS = [
+      {
+        mood: "Candlelit Parchment",
+        moodPalette: { bg: "#12100c", surface: "#1b1712", accent: "#d4a96a", glow: "rgba(212, 169, 106, 0.26)", particleTint: "212, 169, 106" },
+        audioProfile: { root: 110, chord: [1, 1.2, 1.5], noise: 0.04, cutoff: 420 }
+      },
+      {
+        mood: "Sepia Rain",
+        moodPalette: { bg: "#100c09", surface: "#1a140e", accent: "#c98b5b", glow: "rgba(201, 139, 91, 0.26)", particleTint: "201, 139, 91" },
+        audioProfile: { root: 98, chord: [1, 1.25, 1.5], noise: 0.055, cutoff: 500 }
+      },
+      {
+        mood: "Pressed Lavender",
+        moodPalette: { bg: "#110e15", surface: "#191520", accent: "#b69ac9", glow: "rgba(182, 154, 201, 0.25)", particleTint: "182, 154, 201" },
+        audioProfile: { root: 123.47, chord: [1, 1.189, 1.498], noise: 0.025, cutoff: 620 }
+      },
+      {
+        mood: "Hearth & Ember",
+        moodPalette: { bg: "#140c0b", surface: "#1e1210", accent: "#d97a5c", glow: "rgba(217, 122, 92, 0.26)", particleTint: "217, 122, 92" },
+        audioProfile: { root: 130.81, chord: [1, 1.25, 1.5], noise: 0.02, cutoff: 740 }
+      },
+      {
+        mood: "Faded Daguerreotype",
+        moodPalette: { bg: "#101011", surface: "#18181a", accent: "#cfc7b4", glow: "rgba(207, 199, 180, 0.22)", particleTint: "207, 199, 180" },
+        audioProfile: { root: 146.83, chord: [1, 1.5, 2], noise: 0.018, cutoff: 380 }
+      }
+    ];
+
+    /* =========================================================================
+       1B. POETRYDB BACKEND CLIENT (Sinatra + MongoDB)
+       ========================================================================= */
+    const API_BASE = window.location.protocol.startsWith("http") && window.location.port === "3000"
+      ? ""
+      : "https://poetrydb.org";
+
+    const dbState = {
+      connected: false,
+      allAuthors: []
+    };
+
+    function hashString(str) {
+      let h = 0;
+      for (let i = 0; i < str.length; i++) {
+        h = ((h << 5) - h + str.charCodeAt(i)) | 0;
+      }
+      return Math.abs(h);
+    }
+
+    function splitLinesToStanzas(lines) {
+      if (!Array.isArray(lines) || lines.length === 0) return [["(No lines available)"]];
+      const stanzas = [];
+      let current = [];
+      lines.forEach((line) => {
+        if (String(line).trim() === "") {
+          if (current.length > 0) {
+            stanzas.push(current);
+            current = [];
+          }
+        } else {
+          current.push(String(line));
+        }
+      });
+      if (current.length > 0) stanzas.push(current);
+
+      // If the poem had no blank-line breaks and is long, group into quatrains for editorial pacing
+      if (stanzas.length === 1 && stanzas[0].length > 8) {
+        const flat = stanzas[0];
+        const grouped = [];
+        for (let i = 0; i < flat.length; i += 4) {
+          grouped.push(flat.slice(i, i + 4));
+        }
+        return grouped;
+      }
+      return stanzas;
+    }
+
+    function normalizePoetryDbPoem(raw) {
+      const title = raw.title || "Untitled";
+      const author = raw.author || "Unknown Voice";
+      const slug = `${author}-${title}`.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+      const theme = CURATED_MOODS[hashString(title + author) % CURATED_MOODS.length];
+      const lineCount = Number(raw.linecount) || (Array.isArray(raw.lines) ? raw.lines.length : 12);
+      const mins = Math.max(1, Math.round(lineCount / 16));
+
+      return {
+        id: slug,
+        title,
+        author,
+        authorBio: `${author} is featured in the PoetryDB corpus.`,
+        year: "Archive",
+        readTime: `${mins} min read`,
+        mood: theme.mood,
+        moodPalette: theme.moodPalette,
+        audioProfile: theme.audioProfile,
+        stanzas: splitLinesToStanzas(raw.lines),
+        annotations: {}
+      };
+    }
+
+    function mergePoemsIntoAnthology(newPoems) {
+      const byId = new Map(ANTHOLOGY.map((p) => [p.id, p]));
+      newPoems.forEach((p) => {
+        if (!byId.has(p.id)) byId.set(p.id, p);
+      });
+      ANTHOLOGY = Array.from(byId.values());
+    }
+
+    async function fetchApiJson(path) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 3500);
+      try {
+        const res = await fetch(`${API_BASE}${path}`, { signal: controller.signal });
+        if (!res.ok) return null;
+        const data = await res.json();
+        if (data && data.status && Number(data.status) >= 400) return null;
+        return data;
+      } catch {
+        return null;
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    async function hydrateFromBackend() {
+      const badge = document.getElementById("db-status-badge");
+      const [authorsRes, randomRes] = await Promise.all([
+        fetchApiJson("/author"),
+        fetchApiJson("/random/6")
+      ]);
+
+      if (Array.isArray(randomRes) && randomRes.length > 0 && randomRes[0].lines) {
+        dbState.connected = true;
+        dbState.allAuthors = Array.isArray(authorsRes?.authors) ? authorsRes.authors : [];
+        ANTHOLOGY = randomRes.map(normalizePoetryDbPoem);
+
+        if (badge) {
+          badge.textContent = API_BASE ? "● poetrydb.org" : "● Live PoetryDB";
+          badge.style.color = "var(--accent)";
+        }
+        initHubFilters();
+        renderHub();
+      } else {
+        dbState.connected = false;
+        ANTHOLOGY = LOCAL_ANTHOLOGY_FALLBACK.slice();
+        if (badge) {
+          badge.textContent = "○ Local Salon";
+          badge.title = "PoetryDB API unreachable; using local anthology.";
+        }
+      }
+    }
+
+    /* =========================================================================
+       2. STATE & PERSISTENCE
+       ========================================================================= */
+    const STORAGE_KEY = "nocturne_anthology_highlights_v1";
+    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    const state = {
+      view: "hub", // 'hub' | 'reader'
+      hubMode: "list", // 'list' | 'grid'
+      searchQuery: "",
+      authorFilter: "all",
+      moodFilter: "all",
+      activePoemId: null,
+      highlights: loadHighlights(),
+      audioEnabled: false,
+      activeStanzaIdx: 0,
+      scrollVelocity: 0
+    };
+
+    function loadHighlights() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveHighlights() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.highlights));
+      } catch {
+        // Ignore storage quota errors
+      }
+      updateVaultBadge();
+    }
+
+    /* =========================================================================
+       3. DOM REFERENCES
+       ========================================================================= */
+    const rootStyle = document.documentElement.style;
+    const hubView = document.getElementById("hub-view");
+    const readerView = document.getElementById("reader-view");
+    const hubResults = document.getElementById("hub-results");
+    const searchInput = document.getElementById("search-input");
+    const authorFilter = document.getElementById("author-filter");
+    const moodPillsContainer = document.getElementById("mood-pills");
+    const hubStats = document.getElementById("hub-stats");
+
+    const progressTrack = document.getElementById("progress-track");
+    const progressBar = document.getElementById("progress-bar");
+    const floatingCounter = document.getElementById("floating-counter");
+    const counterCurrent = document.getElementById("counter-current");
+    const counterTotal = document.getElementById("counter-total");
+
+    const scrim = document.getElementById("scrim");
+    const railDrawer = document.getElementById("rail-drawer");
+    const vaultDrawer = document.getElementById("vault-drawer");
+    const authorModal = document.getElementById("author-modal");
+    const toastEl = document.getElementById("toast");
+
+    /* =========================================================================
+       4. PALETTE & ATMOSPHERE INTERPOLATION
+       ========================================================================= */
+    const DEFAULT_PALETTE = {
+      bg: "#110f0d",
+      surface: "#181512",
+      accent: "#d4a96a",
+      glow: "rgba(212, 169, 106, 0.24)",
+      particleTint: "212, 169, 106"
+    };
+
+    let currentParticleTint = DEFAULT_PALETTE.particleTint;
+
+    function applyPalette(palette) {
+      const p = palette || DEFAULT_PALETTE;
+      rootStyle.setProperty("--bg", p.bg);
+      rootStyle.setProperty("--surface", p.surface);
+      rootStyle.setProperty("--accent", p.accent);
+      rootStyle.setProperty("--glow", p.glow);
+      rootStyle.setProperty("--particle-tint", p.particleTint);
+      currentParticleTint = p.particleTint;
+    }
+
+    /* =========================================================================
+       5. AMBIENT PARTICLE CANVAS
+       ========================================================================= */
+    (function initCanvas() {
+      const canvas = document.getElementById("ambient-canvas");
+      const ctx = canvas.getContext("2d");
+      let width = 0;
+      let height = 0;
+      let pointerX = -9999;
+      let pointerY = -9999;
+
+      const particles = [];
+      const COUNT = prefersReducedMotion ? 18 : 58;
+
+      function resize() {
+        width = canvas.width = window.innerWidth;
+        height = canvas.height = window.innerHeight;
+      }
+
+      window.addEventListener("resize", resize);
+      resize();
+
+      for (let i = 0; i < COUNT; i++) {
+        particles.push({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          r: Math.random() * 1.8 + 0.5,
+          vx: (Math.random() - 0.5) * 0.22,
+          vy: -(Math.random() * 0.28 + 0.08),
+          alpha: Math.random() * 0.5 + 0.15
+        });
+      }
+
+      window.addEventListener("pointermove", (e) => {
+        pointerX = e.clientX;
+        pointerY = e.clientY;
+      }, { passive: true });
+
+      function tick() {
+        ctx.clearRect(0, 0, width, height);
+        const speedBoost = 1 + Math.min(Math.abs(state.scrollVelocity) * 0.08, 4.5);
+
+        for (let i = 0; i < particles.length; i++) {
+          const p = particles[i];
+          if (!prefersReducedMotion) {
+            p.x += p.vx;
+            p.y += p.vy * speedBoost;
+
+            // Subtle pointer repulsion/attraction halo
+            const dx = p.x - pointerX;
+            const dy = p.y - pointerY;
+            const dist = Math.hypot(dx, dy);
+            if (dist < 140 && dist > 1) {
+              p.x += (dx / dist) * 0.35;
+              p.y += (dy / dist) * 0.35;
+            }
+
+            if (p.y < -10) p.y = height + 10;
+            if (p.y > height + 10) p.y = -10;
+            if (p.x < -10) p.x = width + 10;
+            if (p.x > width + 10) p.x = -10;
+          }
+
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(${currentParticleTint}, ${p.alpha})`;
+          ctx.fill();
+        }
+
+        state.scrollVelocity *= 0.9;
+        if (!prefersReducedMotion) {
+          requestAnimationFrame(tick);
+        }
+      }
+
+      tick();
+    })();
+
+    /* =========================================================================
+       6. CUSTOM CURSOR (Desktop Only)
+       ========================================================================= */
+    (function initCustomCursor() {
+      if (prefersReducedMotion || window.matchMedia("(pointer: coarse)").matches) return;
+      const cursor = document.getElementById("custom-cursor");
+      let cx = -100, cy = -100, tx = -100, ty = -100;
+
+      window.addEventListener("pointermove", (e) => {
+        tx = e.clientX;
+        ty = e.clientY;
+        cursor.classList.add("visible");
+
+        const target = e.target;
+        const isLine = target.closest(".poem-line");
+        const isInteractive = target.closest("button, a, .poem-row, .poem-card, .author-link, input, select");
+        cursor.classList.toggle("line-hover", Boolean(isLine));
+        cursor.classList.toggle("expanded", Boolean(isInteractive && !isLine));
+      }, { passive: true });
+
+      document.addEventListener("mouseleave", () => {
+        cursor.classList.remove("visible");
+      });
+
+      function lerpCursor() {
+        cx += (tx - cx) * 0.18;
+        cy += (ty - cy) * 0.18;
+        cursor.style.transform = `translate(${cx}px, ${cy}px) translate(-50%, -50%)`;
+        requestAnimationFrame(lerpCursor);
+      }
+      lerpCursor();
+    })();
+
+    /* =========================================================================
+       7. GENERATIVE WEB AUDIO SOUNDSCAPE
+       ========================================================================= */
+    const soundEngine = (function () {
+      let ctx = null;
+      let masterGain = null;
+      let oscNodes = [];
+      let noiseFilter = null;
+      let noiseGain = null;
+      let lfo = null;
+
+      function init() {
+        if (ctx) return;
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        ctx = new AudioCtx();
+
+        masterGain = ctx.createGain();
+        masterGain.gain.value = 0.0001;
+        masterGain.connect(ctx.destination);
+
+        // Warm harmonic drone (3 detuned voices)
+        const filter = ctx.createBiquadFilter();
+        filter.type = "lowpass";
+        filter.frequency.value = 480;
+        filter.connect(masterGain);
+
+        lfo = ctx.createOscillator();
+        const lfoGain = ctx.createGain();
+        lfo.frequency.value = 0.09;
+        lfoGain.gain.value = 110;
+        lfo.connect(lfoGain);
+        lfoGain.connect(filter.frequency);
+        lfo.start();
+
+        [0, 1, 2].forEach((idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = idx === 0 ? "sine" : "triangle";
+          gain.gain.value = idx === 0 ? 0.22 : 0.08;
+          osc.detune.value = (idx - 1) * 6;
+          osc.connect(gain);
+          gain.connect(filter);
+          osc.start();
+          oscNodes.push({ osc, gain, filter });
+        });
+
+        // Soft filtered rain/air noise bed
+        const bufferSize = ctx.sampleRate * 2;
+        const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const data = noiseBuffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = Math.random() * 2 - 1;
+        }
+        const noiseSource = ctx.createBufferSource();
+        noiseSource.buffer = noiseBuffer;
+        noiseSource.loop = true;
+
+        noiseFilter = ctx.createBiquadFilter();
+        noiseFilter.type = "bandpass";
+        noiseFilter.frequency.value = 600;
+        noiseFilter.Q.value = 0.7;
+
+        noiseGain = ctx.createGain();
+        noiseGain.gain.value = 0.03;
+
+        noiseSource.connect(noiseFilter);
+        noiseFilter.connect(noiseGain);
+        noiseGain.connect(masterGain);
+        noiseSource.start();
+      }
+
+      function setProfile(profile) {
+        if (!ctx || !profile) return;
+        const now = ctx.currentTime;
+        oscNodes.forEach((n, idx) => {
+          const ratio = profile.chord[idx] || 1;
+          n.osc.frequency.setTargetAtTime(profile.root * ratio, now, 0.8);
+          n.filter.frequency.setTargetAtTime(profile.cutoff || 480, now, 0.8);
+        });
+        if (noiseGain) {
+          noiseGain.gain.setTargetAtTime(profile.noise || 0.03, now, 0.8);
+        }
+      }
+
+      function toggle() {
+        init();
+        if (!ctx) {
+          showToast("Web Audio is unavailable in this browser.");
+          return false;
+        }
+        if (ctx.state === "suspended") ctx.resume();
+
+        state.audioEnabled = !state.audioEnabled;
+        const now = ctx.currentTime;
+        masterGain.gain.setTargetAtTime(state.audioEnabled ? 0.28 : 0.0001, now, 0.45);
+
+        const activePoem = ANTHOLOGY.find((p) => p.id === state.activePoemId);
+        if (activePoem && activePoem.audioProfile) {
+          setProfile(activePoem.audioProfile);
+        }
+        return state.audioEnabled;
+      }
+
+      return { toggle, setProfile };
+    })();
+
+    const audioToggleBtn = document.getElementById("audio-toggle-btn");
+    const audioLabel = document.getElementById("audio-label");
+    audioToggleBtn.addEventListener("click", () => {
+      const on = soundEngine.toggle();
+      audioToggleBtn.setAttribute("aria-pressed", String(on));
+      audioLabel.textContent = on ? "Sound: On" : "Sound: Off";
+      showToast(on ? "Ambient chamber soundscape enabled" : "Soundscape muted");
+    });
+
+    /* =========================================================================
+       8. HUB DISCOVERY, FILTERING & RENDERING
+       ========================================================================= */
+    function initHubFilters() {
+      const localAuthors = [...new Set(ANTHOLOGY.map((p) => p.author))];
+      const authors = dbState.connected && dbState.allAuthors.length > 0
+        ? dbState.allAuthors
+        : localAuthors;
+
+      authorFilter.innerHTML = `<option value="all">All Authors</option>`;
+      authors.forEach((author) => {
+        const opt = document.createElement("option");
+        opt.value = author;
+        opt.textContent = author;
+        authorFilter.appendChild(opt);
+      });
+
+      const moods = ["all", ...new Set(ANTHOLOGY.map((p) => p.mood))];
+      moodPillsContainer.innerHTML = "";
+      moods.forEach((mood) => {
+        const btn = document.createElement("button");
+        btn.className = "mood-pill interactive-target" + (mood === "all" ? " active" : "");
+        btn.dataset.mood = mood;
+        if (mood === "all") {
+          btn.textContent = "All Moods";
+        } else {
+          const poem = ANTHOLOGY.find((p) => p.mood === mood);
+          btn.style.setProperty("--pill-color", poem.moodPalette.accent);
+          btn.innerHTML = `<span class="mood-swatch"></span><span>${mood}</span>`;
+        }
+        btn.addEventListener("click", () => {
+          state.moodFilter = mood;
+          document.querySelectorAll(".mood-pill").forEach((el) => el.classList.toggle("active", el.dataset.mood === mood));
+          renderHub();
+        });
+        moodPillsContainer.appendChild(btn);
+      });
+
+      hubStats.textContent = `${String(ANTHOLOGY.length).padStart(2, "0")} Poems · ${String(authors.length).padStart(2, "0")} Voices`;
+    }
+
+    function getFilteredPoems() {
+      const q = state.searchQuery.trim().toLowerCase();
+      return ANTHOLOGY.filter((p) => {
+        if (state.authorFilter !== "all" && p.author !== state.authorFilter) return false;
+        if (state.moodFilter !== "all" && p.mood !== state.moodFilter) return false;
+        if (!q) return true;
+        const inMeta = p.title.toLowerCase().includes(q) || p.author.toLowerCase().includes(q) || p.mood.toLowerCase().includes(q);
+        const inLines = p.stanzas.some((st) => st.some((line) => line.toLowerCase().includes(q)));
+        return inMeta || inLines;
+      });
+    }
+
+    function renderHub() {
+      const poems = getFilteredPoems();
+      hubResults.innerHTML = "";
+
+      if (poems.length === 0) {
+        hubResults.innerHTML = `<div class="empty-state">No poems match that quiet query. Try clearing a filter.</div>`;
+        return;
+      }
+
+      if (state.hubMode === "list") {
+        const list = document.createElement("div");
+        list.className = "poem-list";
+        poems.forEach((poem, idx) => {
+          const row = document.createElement("div");
+          row.className = "poem-row interactive-target";
+          row.style.setProperty("--row-accent", poem.moodPalette.accent);
+          row.style.setProperty("--row-glow", poem.moodPalette.glow);
+          row.setAttribute("role", "button");
+          row.setAttribute("tabindex", "0");
+          row.setAttribute("aria-label", `Read ${poem.title} by ${poem.author}`);
+
+          row.innerHTML = `
+            <span class="row-index">${String(idx + 1).padStart(2, "0")}</span>
+            <div class="row-main">
+              <div class="row-title">${escapeHtml(poem.title)}</div>
+              <div class="row-snippet">“${escapeHtml(poem.stanzas[0][0])}”</div>
+            </div>
+            <div class="row-author-wrap">
+              <button class="author-link interactive-target" type="button" data-author="${escapeHtml(poem.author)}" aria-label="View profile for ${escapeHtml(poem.author)}">
+                ${escapeHtml(poem.author)} ↗
+              </button>
+              <span class="row-meta">${poem.year} · ${poem.readTime}</span>
+            </div>
+            <div class="row-meta">
+              <span class="mood-tag">
+                <span class="mood-swatch" style="background:${poem.moodPalette.accent}"></span>
+                ${escapeHtml(poem.mood)}
+              </span>
+            </div>
+          `;
+
+          row.addEventListener("mouseenter", () => {
+            if (state.view === "hub") applyPalette(poem.moodPalette);
+          });
+          row.addEventListener("mouseleave", () => {
+            if (state.view === "hub") applyPalette(DEFAULT_PALETTE);
+          });
+
+          row.addEventListener("click", (e) => {
+            if (e.target.closest(".author-link")) return;
+            openPoem(poem.id);
+          });
+          row.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              if (e.target.closest(".author-link")) return;
+              e.preventDefault();
+              openPoem(poem.id);
+            }
+          });
+
+          list.appendChild(row);
+        });
+        hubResults.appendChild(list);
+      } else {
+        const grid = document.createElement("div");
+        grid.className = "poem-grid";
+        poems.forEach((poem, idx) => {
+          const card = document.createElement("div");
+          card.className = "poem-card interactive-target";
+          card.style.setProperty("--card-accent", poem.moodPalette.accent);
+          card.style.setProperty("--card-glow", poem.moodPalette.glow);
+          card.setAttribute("role", "button");
+          card.setAttribute("tabindex", "0");
+          card.setAttribute("aria-label", `Read ${poem.title} by ${poem.author}`);
+
+          card.innerHTML = `
+            <div class="card-top">
+              <span>${String(idx + 1).padStart(2, "0")} // ${poem.year}</span>
+              <span style="color:${poem.moodPalette.accent}">${escapeHtml(poem.mood)}</span>
+            </div>
+            <div class="card-body">
+              <h2 class="card-title">${escapeHtml(poem.title)}</h2>
+              <p class="card-excerpt">“${escapeHtml(poem.stanzas[0][0])}<br/>${escapeHtml(poem.stanzas[0][1] || "")}”</p>
+            </div>
+            <div class="card-footer">
+              <button class="author-link interactive-target" type="button" data-author="${escapeHtml(poem.author)}">
+                ${escapeHtml(poem.author)} ↗
+              </button>
+              <span class="row-meta">${poem.readTime}</span>
+            </div>
+          `;
+
+          if (!prefersReducedMotion) {
+            card.addEventListener("pointermove", (e) => {
+              const rect = card.getBoundingClientRect();
+              const x = (e.clientX - rect.left) / rect.width - 0.5;
+              const y = (e.clientY - rect.top) / rect.height - 0.5;
+              card.style.transform = `rotateY(${x * 7}deg) rotateX(${-y * 7}deg) translateY(-4px)`;
+            });
+            card.addEventListener("pointerleave", () => {
+              card.style.transform = "";
+            });
+          }
+
+          card.addEventListener("mouseenter", () => {
+            if (state.view === "hub") applyPalette(poem.moodPalette);
+          });
+          card.addEventListener("mouseleave", () => {
+            if (state.view === "hub") applyPalette(DEFAULT_PALETTE);
+          });
+
+          card.addEventListener("click", (e) => {
+            if (e.target.closest(".author-link")) return;
+            openPoem(poem.id);
+          });
+          card.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              if (e.target.closest(".author-link")) return;
+              e.preventDefault();
+              openPoem(poem.id);
+            }
+          });
+
+          grid.appendChild(card);
+        });
+        hubResults.appendChild(grid);
+      }
+
+      // Bind author modal triggers
+      hubResults.querySelectorAll(".author-link").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          openAuthorModal(btn.dataset.author);
+        });
+      });
+    }
+
+    let searchDebounce = null;
+    searchInput.addEventListener("input", (e) => {
+      state.searchQuery = e.target.value;
+      renderHub();
+
+      const q = state.searchQuery.trim();
+      if (dbState.connected && q.length >= 3) {
+        clearTimeout(searchDebounce);
+        searchDebounce = setTimeout(async () => {
+          const res = await fetchApiJson(`/title/${encodeURIComponent(q)}`);
+          if (Array.isArray(res) && res.length > 0) {
+            mergePoemsIntoAnthology(res.map(normalizePoetryDbPoem));
+            renderHub();
+          }
+        }, 350);
+      }
+    });
+
+    authorFilter.addEventListener("change", async (e) => {
+      state.authorFilter = e.target.value;
+      if (dbState.connected && state.authorFilter !== "all") {
+        const res = await fetchApiJson(`/author/${encodeURIComponent(state.authorFilter)}:abs`);
+        if (Array.isArray(res) && res.length > 0) {
+          mergePoemsIntoAnthology(res.map(normalizePoetryDbPoem));
+        }
+      }
+      renderHub();
+    });
+
+    document.querySelectorAll(".view-toggle-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.hubMode = btn.dataset.mode;
+        document.querySelectorAll(".view-toggle-btn").forEach((b) => {
+          const active = b.dataset.mode === state.hubMode;
+          b.classList.toggle("active", active);
+          b.setAttribute("aria-pressed", String(active));
+        });
+        renderHub();
+      });
+    });
+
+    document.getElementById("random-poem-btn").addEventListener("click", async () => {
+      if (dbState.connected) {
+        const res = await fetchApiJson("/random");
+        if (Array.isArray(res) && res.length > 0 && res[0].lines) {
+          const poem = normalizePoetryDbPoem(res[0]);
+          mergePoemsIntoAnthology([poem]);
+          openPoem(poem.id);
+          return;
+        }
+      }
+      const pool = getFilteredPoems();
+      const list = pool.length ? pool : ANTHOLOGY;
+      const pick = list[Math.floor(Math.random() * list.length)];
+      openPoem(pick.id);
+    });
+
+    /* =========================================================================
+       9. POEM READER & HUB-TO-STAGE TRANSITION
+       ========================================================================= */
+    let lineElements = [];
+    let stanzaElements = [];
+    let scrubRafId = null;
+
+    function switchView(targetView) {
+      const fromEl = targetView === "reader" ? hubView : readerView;
+      const toEl = targetView === "reader" ? readerView : hubView;
+
+      state.view = targetView;
+      fromEl.classList.add("fading-out");
+
+      const delay = prefersReducedMotion ? 10 : 280;
+      setTimeout(() => {
+        fromEl.classList.add("hidden");
+        fromEl.classList.remove("fading-out");
+
+        toEl.classList.remove("hidden");
+        toEl.classList.add("entering");
+        setTimeout(() => toEl.classList.remove("entering"), 750);
+
+        window.scrollTo({ top: 0, behavior: "instant" });
+      }, delay);
+
+      const isReader = targetView === "reader";
+      progressTrack.classList.toggle("visible", isReader);
+      floatingCounter.classList.toggle("visible", isReader);
+
+      if (!isReader) {
+        applyPalette(DEFAULT_PALETTE);
+        progressBar.style.width = "0%";
+      }
+    }
+
+    function openPoem(poemId) {
+      const poem = ANTHOLOGY.find((p) => p.id === poemId);
+      if (!poem) return;
+
+      closeAllOverlays();
+      state.activePoemId = poem.id;
+      state.activeStanzaIdx = 0;
+
+      applyPalette(poem.moodPalette);
+      if (state.audioEnabled && poem.audioProfile) {
+        soundEngine.setProfile(poem.audioProfile);
+      }
+
+      document.getElementById("reader-mood-label").textContent = poem.mood;
+      document.getElementById("reader-year").textContent = poem.year;
+      document.getElementById("reader-readtime").textContent = poem.readTime;
+      document.getElementById("reader-title").textContent = poem.title;
+
+      const authorBtn = document.getElementById("reader-author-btn");
+      authorBtn.textContent = `${poem.author} ↗`;
+      authorBtn.onclick = () => openAuthorModal(poem.author);
+
+      const epigraphEl = document.getElementById("reader-epigraph");
+      if (poem.epigraph) {
+        epigraphEl.textContent = poem.epigraph;
+        epigraphEl.style.display = "block";
+      } else {
+        epigraphEl.style.display = "none";
+      }
+
+      // Render Stanzas
+      const stanzasWrap = document.getElementById("stanzas-wrap");
+      stanzasWrap.innerHTML = "";
+      lineElements = [];
+      stanzaElements = [];
+
+      poem.stanzas.forEach((lines, sIdx) => {
+        const stanzaBlock = document.createElement("div");
+        stanzaBlock.className = "stanza-block";
+        stanzaBlock.dataset.stanza = String(sIdx);
+
+        const numEl = document.createElement("div");
+        numEl.className = "stanza-num";
+        numEl.textContent = toRoman(sIdx + 1);
+
+        const linesCol = document.createElement("div");
+        linesCol.className = "stanza-lines";
+
+        lines.forEach((lineText, lIdx) => {
+          const lineWrap = document.createElement("div");
+          lineWrap.className = "poem-line-wrap";
+
+          const lineSpan = document.createElement("span");
+          lineSpan.className = "poem-line interactive-target";
+          lineSpan.textContent = lineText;
+          lineSpan.setAttribute("role", "button");
+          lineSpan.setAttribute("tabindex", "0");
+          lineSpan.setAttribute("aria-label", `Pin line to Highlights Vault: ${lineText}`);
+
+          const lineKey = `${poem.id}::${sIdx}-${lIdx}`;
+          if (state.highlights.some((h) => h.key === lineKey)) {
+            lineSpan.classList.add("highlighted");
+          }
+
+          lineSpan.addEventListener("click", () => toggleHighlight(poem, sIdx, lIdx, lineText, lineSpan));
+          lineSpan.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              toggleHighlight(poem, sIdx, lIdx, lineText, lineSpan);
+            }
+          });
+
+          // Tactile neighbor parting on hover
+          lineWrap.addEventListener("mouseenter", () => {
+            if (lineWrap.previousElementSibling) lineWrap.previousElementSibling.classList.add("part-up");
+            if (lineWrap.nextElementSibling) lineWrap.nextElementSibling.classList.add("part-down");
+          });
+          lineWrap.addEventListener("mouseleave", () => {
+            if (lineWrap.previousElementSibling) lineWrap.previousElementSibling.classList.remove("part-up");
+            if (lineWrap.nextElementSibling) lineWrap.nextElementSibling.classList.remove("part-down");
+          });
+
+          lineWrap.appendChild(lineSpan);
+          lineElements.push({ el: lineSpan, currentOpacity: 1 });
+
+          // Optional Whisper Note / Annotation
+          const annKey = `${sIdx}-${lIdx}`;
+          if (poem.annotations && poem.annotations[annKey]) {
+            const toggleBtn = document.createElement("button");
+            toggleBtn.className = "whisper-toggle interactive-target";
+            toggleBtn.textContent = "✦";
+            toggleBtn.setAttribute("aria-expanded", "false");
+            toggleBtn.setAttribute("aria-label", "Toggle whisper note for this line");
+
+            const noteBox = document.createElement("div");
+            noteBox.className = "whisper-note";
+            noteBox.textContent = poem.annotations[annKey];
+
+            toggleBtn.addEventListener("click", (e) => {
+              e.stopPropagation();
+              const isOpen = noteBox.classList.toggle("open");
+              toggleBtn.setAttribute("aria-expanded", String(isOpen));
+            });
+
+            lineWrap.appendChild(toggleBtn);
+            lineWrap.appendChild(noteBox);
+          }
+
+          linesCol.appendChild(lineWrap);
+        });
+
+        stanzaBlock.appendChild(numEl);
+        stanzaBlock.appendChild(linesCol);
+        stanzasWrap.appendChild(stanzaBlock);
+        stanzaElements.push(stanzaBlock);
+
+        if (sIdx < poem.stanzas.length - 1) {
+          const div = document.createElement("div");
+          div.className = "fleuron-divider";
+          div.textContent = "❦";
+          stanzasWrap.appendChild(div);
+        }
+      });
+
+      counterTotal.textContent = String(poem.stanzas.length).padStart(2, "0");
+      counterCurrent.textContent = "01";
+
+      // End-of-poem Handoff
+      document.getElementById("handoff-credit").textContent = `“${poem.title}” — ${poem.author}, ${poem.year}`;
+      renderNextInMood(poem);
+      renderRailList();
+
+      if (state.view !== "reader") {
+        switchView("reader");
+      } else {
+        window.scrollTo({ top: 0, behavior: prefersReducedMotion ? "instant" : "smooth" });
+      }
+    }
+
+    function renderNextInMood(currentPoem) {
+      const grid = document.getElementById("next-mood-grid");
+      grid.innerHTML = "";
+      const others = ANTHOLOGY.filter((p) => p.id !== currentPoem.id);
+      // Sort: same author or contrasting/adjacent poems first, pick 3
+      const sorted = others.sort((a, b) => {
+        const aScore = a.author === currentPoem.author ? 1 : 0;
+        const bScore = b.author === currentPoem.author ? 1 : 0;
+        return bScore - aScore;
+      }).slice(0, 3);
+
+      sorted.forEach((p) => {
+        const btn = document.createElement("button");
+        btn.className = "next-card interactive-target";
+        btn.style.setProperty("--next-accent", p.moodPalette.accent);
+        btn.innerHTML = `
+          <div class="next-card-mood">${escapeHtml(p.mood)}</div>
+          <div class="next-card-title">${escapeHtml(p.title)}</div>
+          <div class="next-card-author">${escapeHtml(p.author)} · ${p.readTime}</div>
+        `;
+        btn.addEventListener("click", () => openPoem(p.id));
+        grid.appendChild(btn);
+      });
+    }
+
+    /* =========================================================================
+       10. SCRUBBED STANZA REVEALS & PARALLAX (requestAnimationFrame)
+       ========================================================================= */
+    let lastScrollY = window.scrollY;
+
+    window.addEventListener("scroll", () => {
+      const currentY = window.scrollY;
+      state.scrollVelocity = currentY - lastScrollY;
+      lastScrollY = currentY;
+
+      if (state.view === "reader") {
+        const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+        const pct = docHeight > 0 ? Math.min(100, Math.max(0, (currentY / docHeight) * 100)) : 0;
+        progressBar.style.width = `${pct}%`;
+      }
+    }, { passive: true });
+
+    function updateScrubbedLines() {
+      if (state.view === "reader" && !prefersReducedMotion && lineElements.length > 0) {
+        const vh = window.innerHeight;
+        const focalCenter = vh * 0.44;
+        const focalBand = vh * 0.24;
+
+        lineElements.forEach((item) => {
+          const rect = item.el.getBoundingClientRect();
+          const lineCenter = rect.top + rect.height / 2;
+          const dist = lineCenter - focalCenter;
+          const absDist = Math.abs(dist);
+
+          let targetOpacity = 1;
+          let targetY = 0;
+
+          if (absDist > focalBand) {
+            const norm = Math.min(1, (absDist - focalBand) / (vh * 0.42));
+            if (dist > 0) {
+              // Unread below
+              targetOpacity = 1 - norm * 0.78;
+              targetY = norm * 10;
+            } else {
+              // Already read above
+              targetOpacity = 1 - norm * 0.58;
+              targetY = -norm * 5;
+            }
+          }
+
+          item.currentOpacity += (targetOpacity - item.currentOpacity) * 0.16;
+          item.el.style.opacity = item.currentOpacity.toFixed(3);
+          item.el.style.transform = `translateY(${targetY.toFixed(2)}px)`;
+        });
+
+        // Update focal stanza counter & subtle parallax on stanza numbers
+        let bestIdx = 0;
+        let bestDist = Infinity;
+        stanzaElements.forEach((st, idx) => {
+          const rect = st.getBoundingClientRect();
+          const center = rect.top + rect.height / 2;
+          const d = Math.abs(center - focalCenter);
+          if (d < bestDist) {
+            bestDist = d;
+            bestIdx = idx;
+          }
+          const numEl = st.querySelector(".stanza-num");
+          if (numEl) {
+            const offset = ((center - focalCenter) / vh) * -14;
+            numEl.style.transform = `translateY(${offset.toFixed(1)}px)`;
+          }
+        });
+
+        if (bestIdx !== state.activeStanzaIdx) {
+          state.activeStanzaIdx = bestIdx;
+          counterCurrent.textContent = String(bestIdx + 1).padStart(2, "0");
+          stanzaElements.forEach((st, idx) => st.classList.toggle("is-focal", idx === bestIdx));
+        }
+      }
+      scrubRafId = requestAnimationFrame(updateScrubbedLines);
+    }
+    scrubRafId = requestAnimationFrame(updateScrubbedLines);
+
+    /* =========================================================================
+       11. HIGHLIGHTS VAULT & QUOTE CARD EXPORT
+       ========================================================================= */
+    function updateVaultBadge() {
+      document.getElementById("vault-count").textContent = String(state.highlights.length);
+    }
+
+    function toggleHighlight(poem, sIdx, lIdx, text, lineEl) {
+      const key = `${poem.id}::${sIdx}-${lIdx}`;
+      const existingIdx = state.highlights.findIndex((h) => h.key === key);
+
+      if (existingIdx >= 0) {
+        state.highlights.splice(existingIdx, 1);
+        lineEl.classList.remove("highlighted");
+        showToast("Removed from Highlights Vault");
+      } else {
+        state.highlights.push({
+          key,
+          poemId: poem.id,
+          title: poem.title,
+          author: poem.author,
+          accent: poem.moodPalette.accent,
+          bg: poem.moodPalette.bg,
+          text,
+          savedAt: Date.now()
+        });
+        lineEl.classList.add("highlighted");
+        showToast("Pinned to Highlights Vault");
+      }
+      saveHighlights();
+      renderVault();
+    }
+
+    function renderVault() {
+      const container = document.getElementById("vault-list");
+      if (state.highlights.length === 0) {
+        container.innerHTML = `<p style="color:var(--text-muted); font-style:italic; font-size:1.1rem;">No lines pinned yet. Click any verse while reading to save it here.</p>`;
+        return;
+      }
+
+      // Group by poemId
+      const groups = {};
+      state.highlights.forEach((h) => {
+        if (!groups[h.poemId]) {
+          groups[h.poemId] = { title: h.title, author: h.author, items: [] };
+        }
+        groups[h.poemId].items.push(h);
+      });
+
+      container.innerHTML = "";
+      Object.values(groups).forEach((group) => {
+        const groupEl = document.createElement("div");
+        groupEl.className = "vault-group";
+        groupEl.innerHTML = `<div class="vault-group-header">${escapeHtml(group.title)} — ${escapeHtml(group.author)}</div>`;
+
+        group.items.forEach((item) => {
+          const card = document.createElement("div");
+          card.className = "vault-quote-card";
+          card.innerHTML = `
+            <p class="vault-quote-text">“${escapeHtml(item.text)}”</p>
+            <div class="vault-quote-actions">
+              <button class="mini-btn interactive-target" data-action="copy">Copy Citation</button>
+              <button class="mini-btn interactive-target" data-action="export">Export Card</button>
+              <button class="mini-btn interactive-target" data-action="remove">Remove</button>
+            </div>
+          `;
+
+          card.querySelector('[data-action="copy"]').addEventListener("click", () => {
+            const citation = `"${item.text}" — ${item.author}, ${item.title}`;
+            navigator.clipboard?.writeText(citation).then(() => {
+              showToast("Citation copied to clipboard");
+            }).catch(() => {
+              showToast(citation);
+            });
+          });
+
+          card.querySelector('[data-action="export"]').addEventListener("click", () => {
+            exportQuoteCardPNG(item);
+          });
+
+          card.querySelector('[data-action="remove"]').addEventListener("click", () => {
+            state.highlights = state.highlights.filter((h) => h.key !== item.key);
+            saveHighlights();
+            renderVault();
+            // Refresh reader highlight if currently open
+            if (state.view === "reader" && state.activePoemId === item.poemId) {
+              openPoem(item.poemId);
+            }
+          });
+
+          groupEl.appendChild(card);
+        });
+        container.appendChild(groupEl);
+      });
+    }
+
+    function exportQuoteCardPNG(item) {
+      const canvas = document.createElement("canvas");
+      canvas.width = 1200;
+      canvas.height = 675;
+      const ctx = canvas.getContext("2d");
+
+      // Background
+      ctx.fillStyle = item.bg || "#0c0c0e";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Subtle border
+      ctx.strokeStyle = item.accent || "#c9a96e";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(42, 42, canvas.width - 84, canvas.height - 84);
+
+      // Kicker
+      ctx.fillStyle = item.accent || "#c9a96e";
+      ctx.font = "400 18px 'JetBrains Mono', monospace";
+      ctx.fillText("NOCTURNE // ANTHOLOGY EXCERPT", 90, 110);
+
+      // Quote wrapped
+      ctx.fillStyle = "#f4f1ea";
+      ctx.font = "italic 400 46px 'Cormorant Garamond', Georgia, serif";
+      const words = `“${item.text}”`.split(" ");
+      let line = "";
+      let y = 260;
+      const maxWidth = 1020;
+
+      for (let i = 0; i < words.length; i++) {
+        const test = line + words[i] + " ";
+        if (ctx.measureText(test).width > maxWidth && i > 0) {
+          ctx.fillText(line.trim(), 90, y);
+          line = words[i] + " ";
+          y += 64;
+        } else {
+          line = test;
+        }
+      }
+      ctx.fillText(line.trim(), 90, y);
+
+      // Attribution
+      ctx.fillStyle = "rgba(244, 241, 234, 0.72)";
+      ctx.font = "400 22px 'JetBrains Mono', monospace";
+      ctx.fillText(`— ${item.author.toUpperCase()}  //  ${item.title.toUpperCase()}`, 90, 580);
+
+      const link = document.createElement("a");
+      link.download = `nocturne-${item.poemId}.png`;
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+      showToast("Quote card exported as PNG");
+    }
+
+    /* =========================================================================
+       12. OVERLAYS: RAIL DRAWER, VAULT DRAWER, AUTHOR MODAL
+       ========================================================================= */
+    function closeAllOverlays() {
+      scrim.classList.remove("open");
+      railDrawer.classList.remove("open");
+      vaultDrawer.classList.remove("open");
+      authorModal.classList.remove("open");
+      document.body.classList.remove("modal-open");
+      document.getElementById("rail-toggle-btn").setAttribute("aria-expanded", "false");
+      document.getElementById("vault-toggle-btn").setAttribute("aria-expanded", "false");
+    }
+
+    function renderRailList() {
+      const list = document.getElementById("rail-list");
+      list.innerHTML = "";
+      ANTHOLOGY.forEach((p, idx) => {
+        const btn = document.createElement("button");
+        btn.className = "rail-item interactive-target" + (p.id === state.activePoemId && state.view === "reader" ? " active" : "");
+        btn.innerHTML = `
+          <div class="rail-item-title">${String(idx + 1).padStart(2, "0")}. ${escapeHtml(p.title)}</div>
+          <div class="rail-item-meta">${escapeHtml(p.author)} · <span style="color:${p.moodPalette.accent}">${escapeHtml(p.mood)}</span></div>
+        `;
+        btn.addEventListener("click", () => openPoem(p.id));
+        list.appendChild(btn);
+      });
+    }
+
+    async function openAuthorModal(authorName) {
+      closeAllOverlays();
+      document.getElementById("author-modal-name").textContent = authorName;
+      const bioEl = document.getElementById("author-modal-bio");
+      const poemsWrap = document.getElementById("author-modal-poems");
+
+      const localWorks = ANTHOLOGY.filter((p) => p.author === authorName);
+      bioEl.textContent = localWorks[0]?.authorBio || `${authorName} — PoetryDB contributor.`;
+      poemsWrap.innerHTML = "";
+
+      const renderAuthorPoems = (works) => {
+        poemsWrap.innerHTML = "";
+        works.forEach((p) => {
+          const btn = document.createElement("button");
+          btn.className = "rail-item interactive-target";
+          btn.innerHTML = `
+            <div class="rail-item-title">${escapeHtml(p.title)}</div>
+            <div class="rail-item-meta">${p.year} · ${escapeHtml(p.mood)} · ${p.readTime}</div>
+          `;
+          btn.addEventListener("click", () => openPoem(p.id));
+          poemsWrap.appendChild(btn);
+        });
+      };
+
+      renderAuthorPoems(localWorks);
+
+      scrim.classList.add("open");
+      authorModal.classList.add("open");
+      document.body.classList.add("modal-open");
+
+      if (dbState.connected) {
+        const [infoRes, worksRes] = await Promise.all([
+          fetchApiJson(`/author/${encodeURIComponent(authorName)}:abs/info`),
+          fetchApiJson(`/author/${encodeURIComponent(authorName)}:abs`)
+        ]);
+
+        if (Array.isArray(infoRes) && infoRes[0]) {
+          const info = infoRes[0];
+          const bioText = info.bio || info.summary || info.description || info.biography;
+          const dates = [info.birth_year || info.born, info.death_year || info.died].filter(Boolean).join("–");
+          const countNote = info.poem_count ? ` (${info.poem_count} poems in PoetryDB)` : "";
+          if (bioText) {
+            bioEl.textContent = `${dates ? dates + " · " : ""}${bioText}${countNote}`;
+          } else if (dates || countNote) {
+            bioEl.textContent = `${authorName}${dates ? " (" + dates + ")" : ""}${countNote}`;
+          }
+        }
+
+        if (Array.isArray(worksRes) && worksRes.length > 0) {
+          const normalized = worksRes.map(normalizePoetryDbPoem);
+          mergePoemsIntoAnthology(normalized);
+          renderAuthorPoems(normalized);
+        }
+      }
+    }
+
+    document.getElementById("rail-toggle-btn").addEventListener("click", () => {
+      const isOpen = railDrawer.classList.contains("open");
+      closeAllOverlays();
+      if (!isOpen) {
+        renderRailList();
+        scrim.classList.add("open");
+        railDrawer.classList.add("open");
+        document.body.classList.add("modal-open");
+        document.getElementById("rail-toggle-btn").setAttribute("aria-expanded", "true");
+      }
+    });
+
+    document.getElementById("vault-toggle-btn").addEventListener("click", () => {
+      const isOpen = vaultDrawer.classList.contains("open");
+      closeAllOverlays();
+      if (!isOpen) {
+        renderVault();
+        scrim.classList.add("open");
+        vaultDrawer.classList.add("open");
+        document.body.classList.add("modal-open");
+        document.getElementById("vault-toggle-btn").setAttribute("aria-expanded", "true");
+      }
+    });
+
+    scrim.addEventListener("click", closeAllOverlays);
+    document.querySelectorAll("[data-close-overlay]").forEach((btn) => {
+      btn.addEventListener("click", closeAllOverlays);
+    });
+
+    /* =========================================================================
+       13. NAVIGATION & KEYBOARD SHORTCUTS
+       ========================================================================= */
+    function goHome() {
+      closeAllOverlays();
+      if (state.view === "reader") {
+        switchView("hub");
+      } else {
+        window.scrollTo({ top: 0, behavior: prefersReducedMotion ? "instant" : "smooth" });
+      }
+    }
+
+    document.getElementById("brand-home-btn").addEventListener("click", goHome);
+    document.getElementById("back-to-index-btn").addEventListener("click", goHome);
+    document.getElementById("handoff-index-btn").addEventListener("click", goHome);
+    document.getElementById("read-again-btn").addEventListener("click", () => {
+      window.scrollTo({ top: 0, behavior: prefersReducedMotion ? "instant" : "smooth" });
+    });
+
+    function jumpToStanza(delta) {
+      if (stanzaElements.length === 0) return;
+      const next = Math.max(0, Math.min(stanzaElements.length - 1, state.activeStanzaIdx + delta));
+      stanzaElements[next].scrollIntoView({
+        behavior: prefersReducedMotion ? "instant" : "smooth",
+        block: "center"
+      });
+    }
+
+    function jumpPoem(delta) {
+      const idx = ANTHOLOGY.findIndex((p) => p.id === state.activePoemId);
+      if (idx < 0) return;
+      const nextIdx = (idx + delta + ANTHOLOGY.length) % ANTHOLOGY.length;
+      openPoem(ANTHOLOGY[nextIdx].id);
+    }
+
+    window.addEventListener("keydown", (e) => {
+      if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT") {
+        if (e.key === "Escape") e.target.blur();
+        return;
+      }
+
+      if (e.key === "Escape") {
+        const hasOverlay = scrim.classList.contains("open");
+        if (hasOverlay) {
+          closeAllOverlays();
+        } else if (state.view === "reader") {
+          goHome();
+        }
+        return;
+      }
+
+      if (state.view === "reader" && !scrim.classList.contains("open")) {
+        if (e.key === "j" || e.key === "ArrowDown") {
+          e.preventDefault();
+          jumpToStanza(1);
+        } else if (e.key === "k" || e.key === "ArrowUp") {
+          e.preventDefault();
+          jumpToStanza(-1);
+        } else if (e.key === "]" || e.key === "ArrowRight") {
+          jumpPoem(1);
+        } else if (e.key === "[" || e.key === "ArrowLeft") {
+          jumpPoem(-1);
+        }
+      }
+    });
+
+    /* =========================================================================
+       14. UTILITIES & BOOTSTRAP
+       ========================================================================= */
+    let toastTimer = null;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2600);
+    }
+
+    function toRoman(num) {
+      const map = [
+        [100, "C"], [90, "XC"], [50, "L"], [40, "XL"],
+        [10, "X"], [9, "IX"], [5, "V"], [4, "IV"], [1, "I"]
+      ];
+      let n = num, out = "";
+      for (const [val, sym] of map) {
+        while (n >= val) { out += sym; n -= val; }
+      }
+      return out;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    initHubFilters();
+    renderHub();
+    updateVaultBadge();
+    hydrateFromBackend();
+  </script>
+</body>
+</html>
